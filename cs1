@@ -1,0 +1,101 @@
+using System;
+using System.IO;         // Для работы с файлами
+using System.Linq;       // Для LINQ и PLINQ
+using System.Collections.Generic; // Для List
+
+public class PLINQUniqueCounter
+{
+    public static void Main(string[] args)
+    {
+        Console.WriteLine("--- PLINQ: Подсчет уникальных значений из файла ---");
+
+        string filePath = "";
+        // --- Получение имени файла от пользователя ---
+        while (true)
+        {
+            Console.Write("Введите путь к файлу с целыми числами (по одному числу на строку): ");
+            filePath = Console.ReadLine();
+
+            if (string.IsNullOrWhiteSpace(filePath))
+            {
+                Console.WriteLine("Путь к файлу не может быть пустым.");
+                continue;
+            }
+
+            if (!File.Exists(filePath))
+            {
+                Console.WriteLine($"Файл '{filePath}' не найден. Пожалуйста, проверьте путь.");
+                continue;
+            }
+
+            break; // Файл найден, выходим из цикла
+        }
+
+        List<int> numbers = new List<int>();
+
+        // --- Чтение файла и парсинг чисел ---
+        Console.WriteLine($"Чтение файла: {filePath}...");
+        try
+        {
+            // Читаем все строки файла
+            string[] lines = File.ReadAllLines(filePath);
+
+            // Проходим по каждой строке и пытаемся преобразовать ее в int
+            foreach (string line in lines)
+            {
+                if (int.TryParse(line, out int number))
+                {
+                    numbers.Add(number);
+                }
+                else
+                {
+                    Console.WriteLine($"Предупреждение: Не удалось распознать '{line}' как целое число. Строка пропущена.");
+                }
+            }
+
+            Console.WriteLine($"Прочитано {numbers.Count} чисел (успешно преобразовано {numbers.Count(n => true)})."); // counts.Count() - если хотим посчитать только валидные
+        }
+        catch (IOException ex)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"Ошибка ввода-вывода при чтении файла: {ex.Message}");
+            Console.ResetColor();
+            Console.WriteLine("Нажмите любую клавишу для выхода.");
+            Console.ReadKey();
+            return;
+        }
+        catch (Exception ex)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"Произошла непредвиденная ошибка: {ex.Message}");
+            Console.ResetColor();
+            Console.WriteLine("Нажмите любую клавишу для выхода.");
+            Console.ReadKey();
+            return;
+        }
+
+        // --- Использование PLINQ для подсчета уникальных значений ---
+        // Если список чисел пуст, нет смысла продолжать
+        if (numbers.Count == 0)
+        {
+            Console.WriteLine("Список чисел пуст. Нечего обрабатывать.");
+            Console.WriteLine("Нажмите любую клавишу для выхода.");
+            Console.ReadKey();
+            return;
+        }
+
+        Console.WriteLine("Подсчет уникальных значений с помощью PLINQ...");
+
+        // .AsParallel() - активирует параллельную обработку
+        // .Distinct() - возвращает последовательность, в которой уникальные элементы
+        // .Count() - считает количество элементов в результирующей последовательности
+        int uniqueCount = numbers.AsParallel().Distinct().Count();
+
+        Console.WriteLine($"--- Результат ---");
+        Console.WriteLine($"Общее количество чисел в списке: {numbers.Count}");
+        Console.WriteLine($"Количество уникальных значений: {uniqueCount}");
+
+        Console.WriteLine("\nНажмите любую клавишу для выхода.");
+        Console.ReadKey();
+    }
+}
